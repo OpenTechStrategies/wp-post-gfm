@@ -18,6 +18,8 @@ Publish Markdown documents as WordPress posts on push.
 * Creates slugs from file name
 * When workflow is on main branch, allows manually force publishing
   all posts
+* Preserves WordPress metadata for titles, categories, and tags, assuming source filename stays the same.
+* Adds source links at the top of the document, as well as disclaimer at the bottom to discourage direct editing on WordPress.
 
 ## Setup
 
@@ -51,8 +53,8 @@ Publish Markdown documents as WordPress posts on push.
         inputs:
           force_publish:
             description: 'Force republish all posts'
-            default: 'true'
-  
+			default: false 
+			
     jobs:
       publish:
         runs-on: ubuntu-latest
@@ -79,3 +81,4 @@ Publish Markdown documents as WordPress posts on push.
      files
    * `default_status` - Set to 'draft' by default. Change to 'publish'
     if you want to publish immediately, etc.
+   * `extra_files` - add any filepaths outside the default directory that you would also like to be published. Make sure to also add this path to `on: push: paths:` to include the filepaths in those that will trigger the action.
