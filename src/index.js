@@ -21,6 +21,7 @@ import axios from 'axios';
 import matter from 'gray-matter';
 import FormData from 'form-data';
 import MarkdownIt from 'markdown-it';
+import markdownItAnchor from 'markdown-it-anchor';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 
@@ -253,8 +254,8 @@ function createGutenbergMarkdownBlock(markdownContent) {
     linkify: true,     // Autoconvert URL-like text to links
     typographer: true, // Enable smartquotes and other typographic replacements
     breaks: true       // Convert \n in paragraphs into <br> (GFM-style)
-  });
-  
+  }).use(markdownItAnchor);
+
   const htmlContent = md.render(markdownContent);
   
   // Create the block attributes object
