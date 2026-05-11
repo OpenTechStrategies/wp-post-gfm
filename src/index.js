@@ -394,41 +394,32 @@ async function processMarkdownFile(filePath) {
     const filename = path.basename(filePath, '.md');
     const slug = filename.toLowerCase().replace(/\s+/g, '-');
     
-    // Get categories from path and frontmatter
     const pathCategories = getCategoriesFromPath(filePath);
-    const frontmatterCategories = frontmatter.categories || [] ;
+    const frontmatterCategories = frontmatter.categories || [];
     const allCategories = [...new Set([...pathCategories, ...frontmatterCategories, POSTS_DIR])];
-    
-    // Get or create category IDs
-    const categoryIds = await Promise.all(
-      allCategories.map(cat => getOrCreateCategory(cat))
-    );
-    
-    // Prepare post data
+    const categoryIds = await Promise.all(allCategories.map(getOrCreateCategory));
+
     const postData = {
       content: gutenbergContent,
-      slug: slug,
+      slug,
       status: frontmatter.status || DEFAULT_STATUS,
       categories: categoryIds
     };
 
-
-    // Check if post already exists
     const existingPost = await findPostBySlug(slug);
 
     let postId;
     if (existingPost) {
-      // Don't send title on update - preserve any title edits made in WordPress
-      // Merge existing categories with path-derived ones to preserve WP-side additions
-      const mergedCategories = [...new Set([...(existingPost.categories || []), ...categoryIds])];
+      // On update, omit title and merge categories so WordPress-side edits survive.
+      postData.categories = [...new Set([...(existingPost.categories || []), ...categoryIds])];
       console.log(`Updating post: ${existingPost.title.rendered} (ID: ${existingPost.id})`);
-      const response = await wpClient.put(`/posts/${existingPost.id}`, { ...postData, categories: mergedCategories });
+      const response = await wpClient.put(`/posts/${existingPost.id}`, postData);
       console.log(`✓ Updated: ${response.data.link}`);
       postId = response.data.id;
     } else {
-      const title = toTitleCase(filename);
-      console.log(`Creating post: ${title}`);
-      const response = await wpClient.post('/posts', { ...postData, title });
+      postData.title = toTitleCase(filename);
+      console.log(`Creating post: ${postData.title}`);
+      const response = await wpClient.post('/posts', postData);
       console.log(`✓ Created: ${response.data.link}`);
       postId = response.data.id;
     }
