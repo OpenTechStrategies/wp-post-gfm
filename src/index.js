@@ -391,9 +391,8 @@ async function processMarkdownFile(filePath) {
 
     const gutenbergContent = createGutenbergMarkdownBlock(processedContent);
     
-    // Get post slug from frontmatter or filename
     const filename = path.basename(filePath, '.md');
-    const slug = frontmatter.slug || filename.toLowerCase().replace(/\s+/g, '-');
+    const slug = filename.toLowerCase().replace(/\s+/g, '-');
     
     // Get categories from path and frontmatter
     const pathCategories = getCategoriesFromPath(filePath);
@@ -407,28 +406,29 @@ async function processMarkdownFile(filePath) {
     
     // Prepare post data
     const postData = {
-      title: frontmatter.title || toTitleCase(filename),
       content: gutenbergContent,
       slug: slug,
       status: frontmatter.status || DEFAULT_STATUS,
-      categories: categoryIds,
-      excerpt: frontmatter.excerpt || '',
-      date: frontmatter.date || new Date().toISOString()
+      categories: categoryIds
     };
-    
-    
+
+
     // Check if post already exists
     const existingPost = await findPostBySlug(slug);
-    
+
     let postId;
     if (existingPost) {
-      console.log(`Updating post: ${postData.title} (ID: ${existingPost.id})`);
-      const response = await wpClient.put(`/posts/${existingPost.id}`, postData);
+      // Don't send title on update - preserve any title edits made in WordPress
+      // Merge existing categories with path-derived ones to preserve WP-side additions
+      const mergedCategories = [...new Set([...(existingPost.categories || []), ...categoryIds])];
+      console.log(`Updating post: ${existingPost.title.rendered} (ID: ${existingPost.id})`);
+      const response = await wpClient.put(`/posts/${existingPost.id}`, { ...postData, categories: mergedCategories });
       console.log(`✓ Updated: ${response.data.link}`);
       postId = response.data.id;
     } else {
-      console.log(`Creating post: ${postData.title}`);
-      const response = await wpClient.post('/posts', postData);
+      const title = toTitleCase(filename);
+      console.log(`Creating post: ${title}`);
+      const response = await wpClient.post('/posts', { ...postData, title });
       console.log(`✓ Created: ${response.data.link}`);
       postId = response.data.id;
     }
